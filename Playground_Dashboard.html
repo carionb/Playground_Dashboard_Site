@@ -1,0 +1,2040 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Playground Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" />
+    <script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
+    <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.20/leaflet-maplibre-gl.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="subzonesMap.js"></script>
+    <script src="subzoneBoundaries.js"></script>
+    <script src="dashboard_data_0731_raw_urls.js"></script>
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --surface-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --primary: #3768F3;
+            --primary-hover: #2b5bd6;
+            --primary-light: #e9edfc;
+            --border-color: #e2e8f0;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-main);
+            padding: 24px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .top-navbar {
+            background: var(--surface-card);
+            padding: 16px 24px;
+            border-radius: var(--radius-md);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: nowrap;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            flex-shrink: 0;
+        }
+
+        .filter-group select {
+            height: 38px;
+            padding: 0 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease;
+
+        }
+
+        .filter-group select:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .age-dropdown,
+        .feature-dropdown {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            height: 38px;
+        }
+
+        .age-dropdown-btn,
+        .feature-dropdown-btn {
+            height: 38px;
+            padding: 0 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-main);
+            box-sizing: border-box;
+            display: inline-flex;
+            align-items: center;
+            cursor: pointer;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .age-dropdown-btn:hover,
+        .feature-dropdown-btn:hover {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .age-dropdown-badge,
+        .feature-dropdown-badge {
+            background: var(--primary);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 10px;
+            padding: 1px 7px;
+        }
+
+        .age-dropdown-panel,
+        .feature-dropdown-panel {
+            display: none;
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow-md);
+            padding: 10px;
+            z-index: 1000;
+            min-width: 200px;
+            max-height: 280px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .age-dropdown-panel.open,
+        .feature-dropdown-panel.open {
+            display: block;
+        }
+
+        .age-dropdown-item,
+        .feature-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 4px;
+            font-size: 10px;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 6px;
+        }
+
+        .age-dropdown-item:hover,
+        .feature-dropdown-item:hover {
+            background: var(--bg-main);
+        }
+
+        .age-dropdown-item input,
+        .feature-dropdown-item input {
+            cursor: pointer;
+        }
+
+        .age-dropdown-swatch {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .age-dropdown-actions,
+        .feature-dropdown-actions {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 6px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .age-dropdown-actions button,
+        .feature-dropdown-actions button {
+            flex: 1;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .age-dropdown-actions button:hover,
+        .feature-dropdown-actions button:hover {
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .segmented-control {
+            display: flex;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            gap: 2px;
+        }
+
+        .tab-btn {
+            padding: 8px 20px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-muted);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+        }
+
+        .tab-btn.active {
+            background: var(--surface-card);
+            color: var(--primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 300px 340px 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .summary-col {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .card {
+            background: var(--surface-card);
+            border-radius: var(--radius-md);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            transition: box-shadow 0.25s ease, transform 0.25s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-header {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .summary-col>.card:last-child,
+        .details-col>.card:last-child {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 250px;
+        }
+
+        .chart-card-compact {
+            justify-content: center;
+        }
+
+        .chart-card-compact>.chart-container {
+            flex: none;
+            width: 100%;
+            height: 300px;
+            max-height: 45vh;
+        }
+
+        .kpi-card {
+            background: linear-gradient(135deg, #ffffff 0%, var(--primary-light) 100%);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            border: 1px solid rgba(55, 104, 243, 0.15);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .kpi-value {
+            font-size: 38px;
+            font-weight: 800;
+            color: var(--primary);
+            line-height: 1;
+        }
+
+        .kpi-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-top: 8px;
+        }
+
+        .top3-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .top3-item:last-child {
+            border-bottom: none;
+        }
+
+        .top3-left .feat-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .top3-left .feat-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .top3-badge {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 18px;
+            font-weight: 800;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .chart-container {
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 300px 300px 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .details-grid>.card {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .details-col {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+        }
+
+        .feature-btn-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .feature-btn {
+            text-align: left;
+            padding: 10px 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .feature-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .feature-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        .selected-feature-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .selected-feature-pill {
+            background: var(--bg-main);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .selected-feature-pill.active-pill {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .photo-wrapper {
+            width: 100%;
+            height: 260px;
+            background: var(--bg-main);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed var(--border-color);
+            margin-top: 4px;
+            cursor: zoom-in;
+            flex-shrink: 0;
+        }
+
+        .photo-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-thumbs {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .photo-thumb {
+            width: 56px;
+            height: 56px;
+            border-radius: 6px;
+            overflow: hidden;
+            flex-shrink: 0;
+            cursor: pointer;
+            border: 2px solid transparent;
+            opacity: 0.7;
+            transition: all 0.15s ease;
+        }
+
+        .photo-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .photo-thumb:hover {
+            opacity: 1;
+        }
+
+        .photo-thumb.active {
+            border-color: var(--primary);
+            opacity: 1;
+        }
+
+        .photo-count-note {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .info-pill-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        .info-pill {
+            background: var(--bg-main);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .info-pill strong {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        #map {
+            width: 100%;
+            height: 660px;
+            border-radius: var(--radius-sm);
+        }
+
+        .map-legend {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(4px);
+            padding: 12px 14px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            font-size: 0.8rem;
+            line-height: 1.6;
+            border: 1px solid var(--border-color);
+        }
+
+        .legend-title {
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: var(--text-main);
+            font-size: 0.85rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 3px;
+        }
+
+        .legend-color {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .clear-filter-btn {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+
+        .clear-filter-btn:hover {
+            text-decoration: underline;
+        }
+
+        .age-group-pill {
+            background: #f1f5f9;
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .age-group-pill:hover {
+            border-color: var(--text-main);
+            color: var(--text-main);
+            background: #e2e8f0;
+        }
+
+        .age-group-pill.active-pill {
+            background: #ffffff;
+            color: var(--text-main);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(55, 104, 243, 0.15);
+        }
+
+        .age-group-pill .swatch-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .id-badge {
+            background: var(--primary-light);
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        #lightbox {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            justify-content: center;
+            align-items: center;
+            cursor: zoom-out;
+        }
+
+        #lightbox img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+
+        .bar-back-btn {
+            margin-left: auto;
+            font-size: 12px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 4px 14px;
+            cursor: pointer;
+            color: var(--primary);
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .bar-back-btn:hover {
+            background: #e2e8f0;
+        }
+
+        /* ========== For Mobile Devices ========== */
+        @media (max-width: 900px) {
+            .top-navbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                flex-wrap: wrap;
+                justify-content: space-between;
+            }
+
+            .filter-group select,
+            .age-dropdown,
+            .feature-dropdown {
+                flex: 1;
+                min-width: 140px;
+            }
+
+            .segmented-control {
+                width: 100%;
+                justify-content: center;
+                margin-top: 10px;
+            }
+
+            .tab-btn {
+                flex: 1;
+                text-align: center;
+            }
+
+            .summary-grid,
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            #map {
+                height: 450px;
+            }
+
+            .photo-wrapper {
+                height: 200px;
+            }
+        }
+
+        /* ===== Redesign layer: warm paper look, editorial type, mobile-first details ===== */
+        :root{--bg-main:#f8fafc;--surface-card:#ffffff;--text-main:#0f172a;--text-muted:#64748b;--primary:#3768F3;--primary-hover:#2b5bd6;--primary-light:#e9edfc;--border-color:#e2e8f0;--radius-md:12px;--radius-sm:8px;--shadow-md:0 8px 22px rgba(15,23,42,.14)}
+        body{font-family:'Nunito',-apple-system,"Segoe UI",sans-serif;background:var(--bg-main)}
+        .brand{font-size:22px;font-weight:800;margin-right:28px}
+        .filter-group label{font-size:11px;letter-spacing:.12em}
+        .filter-group select,.age-dropdown-btn,.feature-dropdown-btn{background:var(--surface-card);border-radius:4px}
+        .age-dropdown-item,.feature-dropdown-item{font-size:13px;padding:8px 6px}
+        .segmented-control{background:none;padding:0;gap:24px}
+        .tab-btn{font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;border-radius:0;padding:6px 0;border-bottom:2px solid transparent}
+        .tab-btn.active{background:none;box-shadow:none;color:var(--text-main);border-bottom-color:var(--primary)}
+        .card:hover{transform:none}
+        .card-header{font-weight:700}
+        .kpi-title{font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+        .feature-btn{border-radius:4px;background:var(--surface-card)}
+        .info-pill,.age-group-pill,.selected-feature-pill{border-radius:3px}
+        .card-tools{display:flex;gap:16px;margin:8px 0 10px}
+        .back-to-map{display:none}
+        .map-legend{border-radius:4px;background:rgba(255,255,255,.95)}
+        /* ===== Design system: 8px spacing grid, 5-step type scale =====
+           Type:  40/48 KPI number | 24/32 page title | 16/24 card title | 14/24 body | 12/16 caption
+           Space: 8 / 16 / 24 only */
+        body{padding:24px;font-size:14px;line-height:24px}
+        .brand{font-size:24px;line-height:32px;font-weight:800;margin-right:24px}
+        .top-navbar{padding:16px 24px;margin-bottom:16px;gap:16px 24px}
+        .filter-group{gap:24px}
+        .filter-item{display:flex;align-items:center;gap:8px}
+        .filter-group .filter-item>label{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em}
+        button,select,input{font-family:inherit}
+        .filter-group label.age-dropdown-item,.filter-group label.feature-dropdown-item{font-size:14px;line-height:24px;font-weight:500;color:var(--text-main);text-transform:none;letter-spacing:0}
+        .age-dropdown-btn:hover,.feature-dropdown-btn:hover{font-weight:500;padding:0 40px 0 16px;border-radius:var(--radius-sm);border-color:var(--primary)}
+        .filter-group select,.age-dropdown-btn,.feature-dropdown-btn{height:40px;padding:0 16px;font-size:14px;line-height:24px;gap:8px}
+        .age-dropdown,.feature-dropdown{height:40px}
+        .filter-group select,.age-dropdown-btn,.feature-dropdown-btn{appearance:none;-webkit-appearance:none;min-width:176px;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
+        .age-dropdown-badge,.feature-dropdown-badge{font-size:12px;line-height:16px;padding:0 8px;margin-left:8px}
+        .age-dropdown-panel,.feature-dropdown-panel{top:calc(100% + 8px);padding:8px;min-width:208px;max-height:288px}
+        .age-dropdown-item,.feature-dropdown-item{font-size:14px;line-height:24px;padding:8px;gap:8px}
+        .age-dropdown-swatch{width:8px;height:8px}
+        .age-dropdown-actions,.feature-dropdown-actions{gap:8px;margin-bottom:8px;padding-bottom:8px}
+        .age-dropdown-actions button,.feature-dropdown-actions button{font-size:12px;line-height:16px;padding:8px}
+        .segmented-control{gap:24px}
+        .tab-btn{height:40px;padding:0;font-size:16px;line-height:24px;font-weight:700}
+        .summary-grid{grid-template-columns:320px 320px 1fr;grid-template-areas:"kpi top3 bar" "pie line bar";gap:16px;align-items:stretch}
+        .summary-col{display:contents}
+        .area-kpi{grid-area:kpi}.area-top3{grid-area:top3}.area-pie{grid-area:pie}.area-line{grid-area:line}.area-bar{grid-area:bar}
+        .kpi-pair{display:flex;flex-direction:column;gap:16px}
+        .kpi-pair>.kpi-card{flex:1;display:flex;flex-direction:column;justify-content:center}
+        .chart-card-compact{justify-content:flex-start}
+        .card-header{min-height:32px}
+        .card-header>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .details-grid{grid-template-columns:304px 304px 1fr;gap:16px}
+        .summary-col,.details-col{gap:16px}
+        .card{padding:24px}
+        .card-header{font-size:16px;line-height:24px;font-weight:700;margin-bottom:16px}
+        .kpi-card{padding:24px}
+        .kpi-value{font-size:40px;line-height:48px;font-weight:800}
+        .kpi-title{font-size:12px;line-height:16px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-top:8px}
+        .top3-item{padding:16px 0}
+        .top3-left .feat-name{font-size:14px;line-height:24px;font-weight:700}
+        .top3-left .feat-sub{font-size:12px;line-height:16px;margin-top:0}
+        .top3-badge{font-size:16px;line-height:32px;font-weight:800;padding:0 16px}
+        .chart-card-compact>.chart-container{height:304px}
+        .summary-col>.card:last-child,.details-col>.card:last-child{min-height:256px}
+        .feature-btn-list{gap:8px}
+        .feature-btn{padding:8px 16px;min-height:40px;font-size:14px;line-height:24px;font-weight:600}
+        .selected-feature-list{gap:8px;margin-top:8px}
+        .selected-feature-pill,.age-group-pill,.info-pill,.id-badge{font-size:12px;line-height:16px;padding:8px 16px}
+        .age-group-pill{gap:8px}
+        .age-group-pill .swatch-dot{width:8px;height:8px}
+        .photo-wrapper{height:256px;margin-top:8px}
+        .photo-thumbs{gap:8px;margin-top:16px}
+        .photo-thumb{width:56px;height:56px}
+        .photo-count-note{font-size:12px;line-height:16px;margin-top:8px}
+        .info-pill-group{gap:8px;margin-top:16px}
+        .card-tools{display:none;margin:8px 0}
+        .clear-filter-btn{font-size:12px;line-height:16px;font-weight:700;padding:8px 0}
+        .bar-back-btn{font-size:12px;line-height:16px;padding:8px 16px}
+        #map{height:656px}
+        .map-legend{padding:16px;font-size:12px;line-height:16px}
+        .legend-title{font-size:12px;line-height:16px;margin-bottom:8px}
+        .legend-item{gap:8px;margin-bottom:8px}
+        .legend-item:last-child{margin-bottom:0}
+        .legend-color{width:8px;height:8px}
+        .map-hint{background:rgba(255,255,255,.95);border:1px solid var(--border-color);border-radius:8px;padding:8px 16px;font-size:12px;line-height:16px;color:var(--text-muted);pointer-events:none}
+        #barCard{contain:size}
+        #barScroll{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto}
+        @media (max-width:900px){
+            body{padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+            .top-navbar{gap:16px;padding:16px;margin-bottom:16px}
+            .brand{order:1;margin:0}
+            .segmented-control{order:2;position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:1200;width:auto;margin:0;gap:0;padding:8px;background:var(--text-main);border-radius:999px;box-shadow:var(--shadow-md)}
+            .tab-btn{flex:1;height:40px;border:none;border-radius:999px;color:#cbd5e1}
+            .tab-btn.active{background:var(--surface-card);color:var(--text-main);border:none}
+            .filter-group{order:3;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+            .filter-item>label{display:none}
+            .filter-group label.age-dropdown-item,.filter-group label.feature-dropdown-item{font-size:16px}
+            .filter-item{display:block;min-width:0}
+            .filter-group select,.age-dropdown,.feature-dropdown{min-width:0;width:100%}
+            .filter-group select,.age-dropdown-btn,.feature-dropdown-btn{height:48px;font-size:16px;width:100%;justify-content:space-between}
+            .age-dropdown,.feature-dropdown{height:48px}
+            #ageFilterContainer,#featureFilterContainer{grid-column:1/-1}
+            .age-dropdown-panel,.feature-dropdown-panel{position:fixed;left:16px;right:16px;top:auto;bottom:calc(88px + env(safe-area-inset-bottom));max-height:56vh;z-index:1300;box-shadow:var(--shadow-md)}
+            .age-dropdown-item,.feature-dropdown-item{font-size:16px;padding:16px 8px}
+            .summary-grid{display:flex;flex-direction:column;gap:16px}
+            .details-col{gap:16px}
+            .kpi-pair{flex-direction:row;gap:16px}
+            .kpi-card{padding:16px}
+            .kpi-value{font-size:32px;line-height:40px}
+            .card{padding:16px}
+            .summary-col>.card:last-child,.details-col>.card:last-child{min-height:0}
+            .details-grid{display:flex;flex-direction:column;gap:16px}
+            .details-grid>.card:last-child{order:1;padding:8px}
+            .details-col{order:2}
+            .details-grid>.card:first-child{order:3}
+            #map{height:56vh;min-height:336px}
+            .photo-wrapper{height:208px}
+            .feature-btn-list{max-height:256px}
+            .feature-btn{min-height:48px;font-size:16px}
+            .card-tools{display:flex}
+            .back-to-map{display:inline-block}
+            .clear-filter-btn{font-size:14px}
+            .map-legend{padding:8px 16px;max-height:32vh;overflow:auto}
+            #barCard{contain:none}
+            #barScroll{overflow:visible}
+            .leaflet-control-zoom a{width:40px!important;height:40px!important;line-height:40px!important}
+            #lightbox img{max-width:96%}
+        }
+    </style>
+</head>
+
+<body>
+    <div class="top-navbar">
+        <div class="brand">Playground Dashboard</div>
+        <div class="filter-group">
+            <div class="filter-item"><label>Town</label>
+            <select id="townSelect">
+                <option value="ALL">All Towns</option>
+            </select></div>
+            <div class="filter-item"><label>Subzone</label>
+            <select id="subzoneSelect">
+                <option value="ALL">All Subzones</option>
+            </select></div>
+
+            <!-- Age Group (Summary) -->
+            <div id="ageFilterContainer" class="filter-item">
+                <label>Age Group</label>
+                <div class="age-dropdown">
+                    <button class="age-dropdown-btn" id="ageDropdownBtn" type="button">
+                        <span id="ageDropdownLabel">All Age Groups</span>
+                        <span class="age-dropdown-badge" id="ageDropdownBadge" style="display:none;"></span>
+                    </button>
+                    <div class="age-dropdown-panel" id="ageDropdownPanel"></div>
+                </div>
+            </div>
+
+            <!-- Feature (Details) -->
+            <div id="featureFilterContainer" class="filter-item" style="display:none;">
+                <label>Feature</label>
+                <div class="feature-dropdown">
+                    <button class="feature-dropdown-btn" id="featureDropdownBtn" type="button">
+                        <span id="featureDropdownLabel">All Features</span>
+                        <span class="feature-dropdown-badge" id="featureDropdownBadge" style="display:none;"></span>
+                    </button>
+                    <div class="feature-dropdown-panel" id="featureDropdownPanel"></div>
+                </div>
+            </div>
+        </div>
+        <div class="segmented-control">
+            <button class="tab-btn active" onclick="switchTab('summary')">Summary</button>
+            <button class="tab-btn" onclick="switchTab('details')">Details Map</button>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div id="summary-panel" class="tab-panel active">
+        <div class="summary-grid">
+            <div class="summary-col">
+                <div class="kpi-pair area-kpi">
+                <div class="kpi-card">
+                    <div class="kpi-value" id="kpi-playgrounds">0</div>
+                    <div class="kpi-title">Total Number of Playgrounds</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-value" id="kpi-features">0</div>
+                    <div class="kpi-title">Total Feature Types</div>
+                </div>
+                </div>
+                <div class="card chart-card-compact area-pie">
+                    <div class="card-header">
+                        <span>Playgrounds by Age Group</span>
+                        <button class="bar-back-btn" id="pieResetBtn" onclick="resetPieChart()"
+                            style="display:none;">Reset</button>
+                    </div>
+                    <div id="pie-chart" class="chart-container"></div>
+                </div>
+            </div>
+            <div class="summary-col">
+                <div class="card top3-box area-top3">
+                    <div class="card-header">Top 3 Features Included</div>
+                    <div class="top3-item">
+                        <div class="top3-left">
+                            <div class="feat-name" id="top1-name">-</div>
+                            <div class="feat-sub">Present in playgrounds</div>
+                        </div>
+                        <div class="top3-badge" id="top1-count">0</div>
+                    </div>
+                    <div class="top3-item">
+                        <div class="top3-left">
+                            <div class="feat-name" id="top2-name">-</div>
+                            <div class="feat-sub">Present in playgrounds</div>
+                        </div>
+                        <div class="top3-badge" id="top2-count">0</div>
+                    </div>
+                    <div class="top3-item">
+                        <div class="top3-left">
+                            <div class="feat-name" id="top3-name">-</div>
+                            <div class="feat-sub">Present in playgrounds</div>
+                        </div>
+                        <div class="top3-badge" id="top3-count">0</div>
+                    </div>
+                </div>
+                <div class="card chart-card-compact area-line">
+                    <div class="card-header">Playgrounds by Completion Year</div>
+                    <div id="line-chart" class="chart-container"></div>
+                </div>
+            </div>
+            <div class="summary-col">
+                <div class="card area-bar" id="barCard">
+                    <div class="card-header"><span>Number of Playgrounds Featuring These Elements</span><button
+                            class="bar-back-btn" id="barBackBtn" onclick="exitOthersDrilldown()" style="display:none;">Back</button></div>
+                    <div id="barScroll"><div id="bar-chart" class="chart-container"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details -->
+    <div id="details-panel" class="tab-panel">
+        <div class="details-grid">
+            <div class="card">
+                <div class="card-header"><span>Features at this Playground</span><button class="clear-filter-btn"
+                        id="clearFeatureBtn" style="display:none;" onclick="resetDetailsPanel()">Reset</button></div>
+                <div class="feature-btn-list" id="featureBtnList">
+                    <div style="padding:10px;text-align:center;color:#64748b;">Select a playground on map</div>
+                </div>
+            </div>
+            <div class="details-col">
+                <div class="card">
+                    <div class="card-header"><span>Area Age Groups</span>
+                        <div style="display:flex;gap:8px;"><button class="clear-filter-btn"
+                                onclick="selectAllDetailsAges(true)">All</button><button class="clear-filter-btn"
+                                onclick="selectAllDetailsAges(false)">Clear</button></div>
+                    </div>
+                    <div id="selected-age-groups" class="selected-feature-list"
+                        style="max-height:120px;overflow-y:auto;">Pan or zoom the map to see area age groups</div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><span id="selected-title">Select a Marker on Map</span><span
+                            class="id-badge">ID: <strong id="selected-id">-</strong></span></div>
+                    <div class="card-tools"><button class="clear-filter-btn back-to-map" onclick="backToMap()">Back to map</button></div>
+                    <div class="photo-wrapper" id="photoWrapper" onclick="openLightbox()"><img id="selected-photo"
+                            src="" alt="Playground Photo"></div>
+                    <div class="photo-thumbs" id="photoThumbs"></div>
+                    <div class="photo-count-note" id="photoCountNote"></div>
+                    <div class="info-pill-group">
+                        <div class="info-pill">Town: <strong id="selected-town">-</strong></div>
+                        <div class="info-pill">Subzone: <strong id="selected-subzone">-</strong></div>
+                        <div class="info-pill">Age Group: <strong id="selected-age">-</strong></div>
+                        <div class="info-pill">Year: <strong id="selected-year">-</strong></div>
+                    </div>
+                    <div class="card-header" style="margin-top:24px;margin-bottom:8px;">Feature</div>
+                    <div class="selected-feature-list" id="selected-feature-list"></div>
+                </div>
+            </div>
+            <div class="card" style="padding:8px;position:relative;">
+                <div id="map"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="lightbox" onclick="closeLightbox()"><img id="lightbox-img" src="" alt="Zoomed Photo"></div>
+
+    <script>
+
+        const NO_PHOTO_PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="500" height="350"><rect width="100%" height="100%" fill="#e2e8f0"/><text x="50%" y="50%" font-family="Inter, sans-serif" font-size="20" fill="#64748b" text-anchor="middle" dominant-baseline="middle">No Photo Available</text></svg>'
+        );
+        const AGE_COLOR_MAP = {
+            '2 to 5': '#F9A95C',
+            '2 to 6': '#F0D06A',
+            '3 to 12': '#7ED4DF',
+            '5 to 12': '#6DD09A',
+            '6 to 12': '#E5A0A0',
+            '2 to 12': '#3B82F6',
+            'no information': '#D5D8DE'
+        };
+        function getAgeGroupColor(ag) { return AGE_COLOR_MAP[(ag || '').toLowerCase()] || AGE_COLOR_MAP['no information']; }
+        function normalizePhoto(url) { if (!url || url === "photos/F_Cleaning" || url.endsWith('/')) return NO_PHOTO_PLACEHOLDER; return url; }
+
+        function toAbsoluteUrl(url) {
+            try { return new URL(url, window.location.href).href; } catch (e) { return url; }
+        }
+
+        function getResizedPhotoUrl(url, width) {
+            if (!url || url.startsWith('data:')) return url;
+            const abs = toAbsoluteUrl(url);
+            if (!/^https?:\/\//i.test(abs)) return url;
+            return `https://wsrv.nl/?url=${encodeURIComponent(abs)}&w=${width}&q=75&output=webp`;
+        }
+
+
+        function setPhotoSrc(imgEl, url, width) {
+            const full = normalizePhoto(url);
+            imgEl.dataset.fullsrc = full;
+            if (full === NO_PHOTO_PLACEHOLDER) { imgEl.onerror = null; imgEl.src = full; return; }
+            imgEl.src = getResizedPhotoUrl(full, width);
+            imgEl.onerror = () => {
+                imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = NO_PHOTO_PLACEHOLDER; };
+                imgEl.src = full;
+            };
+        }
+
+        const isMobile = () => window.innerWidth <= 900;
+        const CHART_TIP = { confine: true, backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderWidth: 1, padding: [8, 16], textStyle: { color: '#0f172a', fontSize: 12 }, extraCssText: 'box-shadow:0 8px 24px rgba(15,23,42,.12);border-radius:8px;' };
+        function pieTotalTitle(total) {
+            return { text: String(total), subtext: 'playgrounds', left: 'center', top: Math.round(pieChart.getHeight() * 0.4 - 24), itemGap: 0, textStyle: { fontSize: 24, lineHeight: 32, fontWeight: 800, color: '#0f172a' }, subtextStyle: { fontSize: 12, lineHeight: 16, color: '#64748b' } };
+        }
+        let pieChart, lineChart, barChart, map, markersGroup;
+        let selectedAgeGroups = new Set();
+        let detailsSelectedAgeGroups = new Set();
+        let selectedPlaygroundId = null;
+        let allAgeGroups = [];
+        let allFeatures = [];
+        let playgroundsById = {};
+        let legendControl = null;
+        let barOthersDrilldown = false;
+        let mapInitialized = false;
+        let activeFeatureFilter = null;
+        let selectedFeatures = new Set();
+        let featureFilterInitialized = false;
+
+        function buildPlaygroundsIndex() {
+            playgroundsById = {};
+            const ageSet = new Set();
+            const featSet = new Set();
+            rawData.forEach(row => {
+                const id = row.id;
+                if (!id) return;
+                if (!playgroundsById[id]) {
+                    playgroundsById[id] = {
+                        id, name: row.name || id, town: row.town || 'Unknown',
+                        subzone: row.subzone || 'Unknown', ageGroup: row.ageGroup || 'no information',
+                        year: row.year || 2021, lat: row.lat || 0, lng: row.lng || 0,
+                        features: [], photos: [], featurePhotoMap: {}
+                    };
+                }
+                const pg = playgroundsById[id];
+                if (row.features && Array.isArray(row.features)) {
+                    row.features.forEach(f => { if (!pg.features.includes(f)) pg.features.push(f); featSet.add(f); });
+                } else if (row.featurePhotos && typeof row.featurePhotos === 'object') {
+                    Object.keys(row.featurePhotos).forEach(f => { if (!pg.features.includes(f)) pg.features.push(f); featSet.add(f); });
+                }
+                if (row.featurePhotos) {
+                    Object.keys(row.featurePhotos).forEach(feature => {
+                        const url = row.featurePhotos[feature];
+                        if (url) { pg.featurePhotoMap[feature] = url; pg.photos.push({ feature, url }); }
+                    });
+                }
+                if (row.ageGroup) pg.ageGroup = row.ageGroup;
+                if (row.town) pg.town = row.town;
+                if (row.subzone) pg.subzone = row.subzone;
+                if (row.year) pg.year = row.year;
+                if (row.lat) pg.lat = row.lat;
+                if (row.lng) pg.lng = row.lng;
+                ageSet.add(pg.ageGroup);
+            });
+            allAgeGroups = Array.from(ageSet).sort();
+            allFeatures = Array.from(featSet).sort();
+            selectedAgeGroups = new Set(allAgeGroups);
+            detailsSelectedAgeGroups = new Set(allAgeGroups);
+            selectedFeatures = new Set(allFeatures);
+        }
+
+        function getFeatureListFromRow(item) {
+            if (item.features && Array.isArray(item.features)) return item.features;
+            if (item.featurePhotos && typeof item.featurePhotos === 'object') return Object.keys(item.featurePhotos);
+            return [];
+        }
+
+
+        function initTownDropdown() {
+            const townSelect = document.getElementById('townSelect');
+            townSelect.innerHTML = '<option value="ALL">All Towns</option>';
+            Object.keys(subzonesMap).sort().forEach(town => {
+                townSelect.innerHTML += `<option value="${town}">${town}</option>`;
+            });
+            updateSubzoneDropdown();
+        }
+        function updateSubzoneDropdown() {
+            const selectedTown = document.getElementById('townSelect').value;
+            const subzoneSelect = document.getElementById('subzoneSelect');
+            subzoneSelect.innerHTML = '<option value="ALL">All Subzones</option>';
+            if (selectedTown !== 'ALL' && subzonesMap[selectedTown]) {
+                subzonesMap[selectedTown].forEach(sub => {
+                    subzoneSelect.innerHTML += `<option value="${sub}">${sub}</option>`;
+                });
+            } else if (selectedTown === 'ALL') {
+                const allSubzones = new Set();
+                Object.values(subzonesMap).forEach(list => list.forEach(s => allSubzones.add(s)));
+                Array.from(allSubzones).sort().forEach(sub => {
+                    subzoneSelect.innerHTML += `<option value="${sub}">${sub}</option>`;
+                });
+            }
+        }
+
+        function initAgeGroupFilter() {
+            const panel = document.getElementById('ageDropdownPanel');
+            panel.innerHTML = '';
+            const actions = document.createElement('div');
+            actions.className = 'age-dropdown-actions';
+            actions.innerHTML = `<button type="button" id="ageSelectAll">Select all</button><button type="button" id="ageClearAll">Clear</button>`;
+            panel.appendChild(actions);
+
+            allAgeGroups.forEach(ag => {
+                const item = document.createElement('label');
+                item.className = 'age-dropdown-item';
+                item.innerHTML = `
+                    <input type="checkbox" checked data-age="${ag}">
+                    <span class="age-dropdown-swatch" style="background:${getAgeGroupColor(ag)};"></span>
+                    <span>${ag}</span>
+                `;
+                panel.appendChild(item);
+            });
+
+            panel.querySelectorAll('input[type=checkbox]').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const ag = cb.getAttribute('data-age');
+                    if (cb.checked) selectedAgeGroups.add(ag); else selectedAgeGroups.delete(ag);
+                    updateAgeDropdownLabel();
+                    applyFilters();
+                });
+            });
+            document.getElementById('ageSelectAll').addEventListener('click', () => {
+                selectedAgeGroups = new Set(allAgeGroups);
+                panel.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
+                updateAgeDropdownLabel();
+                applyFilters();
+            });
+            document.getElementById('ageClearAll').addEventListener('click', () => {
+                selectedAgeGroups = new Set();
+                panel.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+                updateAgeDropdownLabel();
+                applyFilters();
+            });
+
+            document.getElementById('ageDropdownBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                panel.classList.toggle('open');
+            });
+            document.addEventListener('click', (e) => {
+                if (!panel.contains(e.target) && e.target.id !== 'ageDropdownBtn') panel.classList.remove('open');
+            });
+            updateAgeDropdownLabel();
+        }
+        function updateAgeDropdownLabel() {
+            const label = document.getElementById('ageDropdownLabel');
+            const badge = document.getElementById('ageDropdownBadge');
+            if (selectedAgeGroups.size === allAgeGroups.length) {
+                label.textContent = 'All Age Groups';
+                badge.style.display = 'none';
+            } else if (selectedAgeGroups.size === 0) {
+                label.textContent = 'No Age Group';
+                badge.style.display = 'none';
+            } else {
+                label.textContent = 'Age Group';
+                badge.style.display = 'inline-block';
+                badge.textContent = selectedAgeGroups.size;
+            }
+        }
+
+        function initFeatureFilter() {
+            if (featureFilterInitialized) return;
+            const panel = document.getElementById('featureDropdownPanel');
+            panel.innerHTML = '';
+            const actions = document.createElement('div');
+            actions.className = 'feature-dropdown-actions';
+            actions.innerHTML = `<button type="button" id="featureSelectAll">Select all</button><button type="button" id="featureClearAll">Clear</button>`;
+            panel.appendChild(actions);
+
+            allFeatures.forEach(feat => {
+                const item = document.createElement('label');
+                item.className = 'feature-dropdown-item';
+                const checked = selectedFeatures.has(feat) ? 'checked' : '';
+                item.innerHTML = `
+                    <input type="checkbox" ${checked} data-feature="${feat}">
+                    <span>${feat}</span>
+                `;
+                panel.appendChild(item);
+            });
+
+            panel.querySelectorAll('input[type=checkbox]').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const feat = cb.getAttribute('data-feature');
+                    if (cb.checked) selectedFeatures.add(feat);
+                    else selectedFeatures.delete(feat);
+                    updateFeatureDropdownLabel();
+                    applyFilters();
+                    focusMapOnFilteredArea(getFilteredPlaygrounds());
+                });
+            });
+            document.getElementById('featureSelectAll').addEventListener('click', () => {
+                selectedFeatures = new Set(allFeatures);
+                panel.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = true);
+                updateFeatureDropdownLabel();
+                applyFilters();
+                focusMapOnFilteredArea(getFilteredPlaygrounds());
+            });
+            document.getElementById('featureClearAll').addEventListener('click', () => {
+                selectedFeatures = new Set();
+                panel.querySelectorAll('input[type=checkbox]').forEach(cb => cb.checked = false);
+                updateFeatureDropdownLabel();
+                applyFilters();
+                focusMapOnFilteredArea(getFilteredPlaygrounds());
+            });
+
+            document.getElementById('featureDropdownBtn').addEventListener('click', (e) => {
+                e.stopPropagation();
+                panel.classList.toggle('open');
+            });
+            document.addEventListener('click', (e) => {
+                if (!panel.contains(e.target) && e.target.id !== 'featureDropdownBtn') panel.classList.remove('open');
+            });
+            updateFeatureDropdownLabel();
+            featureFilterInitialized = true;
+        }
+        function updateFeatureDropdownLabel() {
+            const label = document.getElementById('featureDropdownLabel');
+            const badge = document.getElementById('featureDropdownBadge');
+            if (selectedFeatures.size === allFeatures.length) {
+                label.textContent = 'All Features';
+                badge.style.display = 'none';
+            } else if (selectedFeatures.size === 0) {
+                label.textContent = 'No Feature';
+                badge.style.display = 'none';
+            } else {
+                label.textContent = 'Feature';
+                badge.style.display = 'inline-block';
+                badge.textContent = selectedFeatures.size;
+            }
+        }
+
+        function initCharts() {
+            pieChart = echarts.init(document.getElementById('pie-chart'), null, { renderer: 'svg' });
+            lineChart = echarts.init(document.getElementById('line-chart'), null, { renderer: 'svg' });
+            barChart = echarts.init(document.getElementById('bar-chart'), null, { renderer: 'svg' });
+            [pieChart, lineChart, barChart].forEach(c => c.setOption({ textStyle: { fontFamily: 'Nunito, sans-serif', fontSize: 12 } }));
+        }
+
+        function initMap() {
+            map = L.map('map', {
+                zoomControl: false,
+                preferCanvas: true,
+                minZoom: 1,
+                maxZoom: 19,
+                maxBounds: [
+                    [-85, -180],
+                    [85, 180]
+                ],
+                maxBoundsViscosity: 1
+            }).setView([1.398, 103.898], 13);
+            L.control
+                .zoom({
+                    position: 'topright'
+                })
+                .addTo(map);
+
+            const glLayer = L.maplibreGL({
+                style: 'https://tiles.openfreemap.org/styles/positron',
+                attribution: '&copy; OpenStreetMap contributors, &copy; OpenFreeMap'
+            }).addTo(map);
+            glLayer.getMaplibreMap().on('load', function () {
+                const mlMap = glLayer.getMaplibreMap();
+                mlMap.getStyle().layers.forEach(function (layer) {
+                    const isSymbol = layer.type === 'symbol';
+                    const textField = layer.layout && layer.layout['text-field'];
+                    const looksLikeRoadLabel = /road|highway|motorway|trunk|primary|secondary/i.test(layer.id)
+                        || (typeof textField === 'string' && /ref|name/i.test(textField));
+                    if (/poi|boundary|transit/i.test(layer.id) || (isSymbol && looksLikeRoadLabel)) {
+                        mlMap.setLayoutProperty(layer.id, 'visibility', 'none');
+                    }
+                });
+            });
+            markersGroup = L.layerGroup().addTo(map);
+            updateMapLegend();
+            const hint = L.control({ position: 'bottomleft' });
+            hint.onAdd = () => {
+                const div = L.DomUtil.create('div', 'map-hint');
+                div.textContent = (isMobile() ? 'Double-tap' : 'Double-click') + ' a point to zoom in';
+                return div;
+            };
+            hint.addTo(map);
+            map.on('moveend', updateDetailsAreaAges);
+        }
+
+        function updateMapLegend(visibleAges = allAgeGroups) {
+            if (legendControl) map.removeControl(legendControl);
+            const legend = L.control({ position: 'bottomright' });
+            legend.onAdd = function () {
+                const div = L.DomUtil.create('div', 'map-legend');
+                div.innerHTML = '<div class="legend-title">Age Group Legend</div>';
+                const agesToShow = visibleAges.length > 0 ? visibleAges : allAgeGroups;
+                agesToShow.forEach(ag => {
+                    div.innerHTML += `<div class="legend-item"><span class="legend-color" style="background:${getAgeGroupColor(ag)};"></span><span>${ag}</span></div>`;
+                });
+                return div;
+            };
+            legend.addTo(map);
+            legendControl = legend;
+        }
+
+        function updateDetailsAreaAges() {
+            if (!map) return;
+            const bounds = map.getBounds();
+            const visiblePlaygrounds = getMapPlaygrounds().filter(pg => {
+                if (!pg.lat || !pg.lng) return false;
+                return bounds.contains([pg.lat, pg.lng]);
+            });
+            const presentAgesInView = [...new Set(visiblePlaygrounds.map(pg => pg.ageGroup))].sort();
+            const container = document.getElementById('selected-age-groups');
+            container.innerHTML = '';
+            if (presentAgesInView.length === 0) {
+                container.innerHTML = '<span style="font-size:12px;color:var(--text-muted);padding:4px;">No playgrounds in view</span>';
+                updateMapLegend([]);
+                return;
+            }
+            presentAgesInView.forEach(ag => {
+                const pill = document.createElement('span');
+                pill.className = 'age-group-pill' + (detailsSelectedAgeGroups.has(ag) ? ' active-pill' : '');
+                pill.innerHTML = `<span class="swatch-dot" style="background:${getAgeGroupColor(ag)};"></span>${ag}`;
+                pill.addEventListener('click', () => {
+                    if (detailsSelectedAgeGroups.has(ag)) detailsSelectedAgeGroups.delete(ag);
+                    else detailsSelectedAgeGroups.add(ag);
+                    updateDetailsAreaAges();
+                    renderMap(getFilteredPlaygrounds());
+                });
+                container.appendChild(pill);
+            });
+            updateMapLegend(presentAgesInView);
+        }
+
+        function selectAllDetailsAges(select) {
+            if (!map) return;
+            const bounds = map.getBounds();
+            const visiblePlaygrounds = getMapPlaygrounds().filter(pg => pg.lat && pg.lng && bounds.contains([pg.lat, pg.lng]));
+            const presentAgesInView = [...new Set(visiblePlaygrounds.map(pg => pg.ageGroup))];
+            if (select) presentAgesInView.forEach(ag => detailsSelectedAgeGroups.add(ag));
+            else presentAgesInView.forEach(ag => detailsSelectedAgeGroups.delete(ag));
+            updateDetailsAreaAges();
+            renderMap(getFilteredPlaygrounds());
+        }
+
+
+        function getFilteredRows() {
+            const townVal = document.getElementById('townSelect').value;
+            const subzoneVal = document.getElementById('subzoneSelect').value;
+            return rawData.filter(item => {
+                const matchTown = (townVal === 'ALL' || item.town === townVal);
+                const matchSubzone = (subzoneVal === 'ALL' || item.subzone === subzoneVal);
+                const matchAge = selectedAgeGroups.has(item.ageGroup || 'No information');
+                return matchTown && matchSubzone && matchAge;
+            });
+        }
+
+        // Map shows every playground; Town/Subzone only decide which points are emphasised and where the view goes.
+        function getMapPlaygrounds() {
+            return Object.values(playgroundsById).filter(pg => selectedFeatures.size === 0 || pg.features.some(f => selectedFeatures.has(f)));
+        }
+        function pgInArea(pg) {
+            const t = document.getElementById('townSelect').value, z = document.getElementById('subzoneSelect').value;
+            return (t === 'ALL' || pg.town === t) && (z === 'ALL' || pg.subzone === z);
+        }
+
+        function getFilteredPlaygrounds() {
+            // Details panel (map) filtering: intentionally does NOT use selectedAgeGroups
+            // (the Summary panel's Age Group filter). Age filtering here is handled
+            // separately via detailsSelectedAgeGroups (the pills inside Details panel),
+            // so switching to Details never inherits the Summary panel's age selection.
+            const townVal = document.getElementById('townSelect').value;
+            const subzoneVal = document.getElementById('subzoneSelect').value;
+            return Object.values(playgroundsById).filter(pg => {
+                const matchTown = (townVal === 'ALL' || pg.town === townVal);
+                const matchSubzone = (subzoneVal === 'ALL' || pg.subzone === subzoneVal);
+                const matchFeature = selectedFeatures.size === 0 || pg.features.some(f => selectedFeatures.has(f));
+                return matchTown && matchSubzone && matchFeature;
+            });
+        }
+
+
+        function countUniquePlaygroundsPerFeature(rows) {
+            const counts = {};
+            rows.forEach(item => {
+                getFeatureListFromRow(item).forEach(f => { counts[f] = (counts[f] || 0) + 1; });
+            });
+            return counts;
+        }
+
+        function renderKPIs(rows) {
+            const uniquePlaygrounds = new Set(rows.map(d => d.id));
+            document.getElementById('kpi-playgrounds').innerText = uniquePlaygrounds.size;
+            const allFeatSet = new Set();
+            rows.forEach(d => getFeatureListFromRow(d).forEach(f => allFeatSet.add(f)));
+            document.getElementById('kpi-features').innerText = allFeatSet.size;
+        }
+
+        function renderTop3(rows) {
+            const counts = countUniquePlaygroundsPerFeature(rows);
+            const sorted = Object.entries(counts).sort((a, b) => {
+                if (b[1] !== a[1]) return b[1] - a[1];
+                return a[0].localeCompare(b[0]);
+            });
+            for (let i = 0; i < 3; i++) {
+                document.getElementById(`top${i + 1}-name`).innerText = sorted[i] ? sorted[i][0] : '-';
+                document.getElementById(`top${i + 1}-count`).innerText = sorted[i] ? sorted[i][1] : 0;
+            }
+        }
+
+        function renderPieChart(rows) {
+            const seenIds = new Set();
+            const counts = {};
+            rows.forEach(d => {
+                if (seenIds.has(d.id)) return;
+                seenIds.add(d.id);
+                const ag = d.ageGroup || 'No information';
+                counts[ag] = (counts[ag] || 0) + 1;
+            });
+            const pieData = Object.keys(counts).map(key => ({
+                name: key,
+                value: counts[key],
+                itemStyle: { color: getAgeGroupColor(key) }
+            }));
+            pieChart.setOption({
+                tooltip: Object.assign({}, CHART_TIP, { trigger: 'item', formatter: '{b}: {c} ({d}%)' }),
+                title: pieTotalTitle(seenIds.size),
+                legend: { bottom: 0, icon: 'circle', itemWidth: 8, itemHeight: 8, itemGap: 16, textStyle: { fontSize: 12, color: '#64748b' } },
+                series: [{
+                    type: 'pie',
+                    radius: ['46%', '66%'],
+                    center: ['50%', '40%'],
+                    itemStyle: { borderColor: '#fff', borderWidth: 2 },
+                    label: { show: false },
+                    labelLine: { show: false },
+                    emphasis: { scaleSize: 4 },
+                    data: pieData
+                }]
+            });
+        }
+
+        function renderLineChart(rows) {
+            const seenPerYear = new Set();
+            const yearCountsMap = {};
+            rows.forEach(d => {
+                const key = d.id + '||' + d.year;
+                if (seenPerYear.has(key)) return;
+                seenPerYear.add(key);
+                yearCountsMap[d.year] = (yearCountsMap[d.year] || 0) + 1;
+            });
+            const years = Object.keys(yearCountsMap).sort((a, b) => a - b);
+            const yearCounts = years.map(yr => yearCountsMap[yr]);
+            // No numbers on the points (nothing can overlap); the y-axis gives the scale and hover gives year + value.
+            const showLabels = false;
+            lineChart.setOption({
+                tooltip: Object.assign({}, CHART_TIP, { trigger: 'axis', axisPointer: { type: 'line', lineStyle: { color: '#cbd5e1' } }, formatter: params => params[0].name + ': ' + params[0].value }),
+                grid: { top: 16, bottom: 8, left: 8, right: 16, containLabel: true },
+                xAxis: { type: 'category', data: years, axisTick: { show: false }, axisLine: { lineStyle: { color: '#e2e8f0' } }, axisLabel: { color: '#64748b', fontSize: 12 } },
+                yAxis: { type: 'value', minInterval: 1, show: !showLabels, max: v => Math.ceil(v.max * 1.2), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#64748b', fontSize: 12 }, splitLine: { lineStyle: { color: '#e2e8f0' } } },
+                series: [{
+                    type: 'line',
+                    data: yearCounts,
+                    smooth: false,
+                    symbol: 'circle',
+                    symbolSize: 8,
+                    lineStyle: { color: '#3768F3', width: 3 },
+                    itemStyle: { color: '#3768F3', borderColor: '#ffffff', borderWidth: 2 },
+                    label: { show: showLabels, position: 'top', distance: 12, color: '#0f172a', fontSize: 12, fontWeight: 700, textBorderColor: '#ffffff', textBorderWidth: 4 },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(55,104,243,0.24)' },
+                            { offset: 1, color: 'rgba(55,104,243,0.0)' }
+                        ])
+                    }
+                }]
+            });
+        }
+
+        function getBarChartCounts(rows) {
+            const counts = {};
+            rows.forEach(item => {
+                const feats = getFeatureListFromRow(item);
+                feats.forEach(f => {
+                    if (!f) return;
+                    if (barOthersDrilldown) {
+                        if (f.startsWith('Others')) counts[f] = (counts[f] || 0) + 1;
+                    } else {
+                        const key = f.startsWith('Others') ? 'Others' : f;
+                        counts[key] = (counts[key] || 0) + 1;
+                    }
+                });
+            });
+            return counts;
+        }
+
+        function renderBarChart(rows) {
+            const counts = getBarChartCounts(rows);
+            const sorted = Object.entries(counts).sort((a, b) => {
+                if (a[1] !== b[1]) return a[1] - b[1];
+                return b[0].localeCompare(a[0]);
+            });
+            const hasOthers = !barOthersDrilldown && sorted.some(([key]) => key === 'Others');
+            const barEl = document.getElementById('bar-chart');
+            if (isMobile()) { barEl.style.flex = 'none'; barEl.style.height = Math.max(320, sorted.length * 32 + 32) + 'px'; }
+            else if (sorted.length > 16) { barEl.style.flex = 'none'; barEl.style.height = (sorted.length * 32 + 16) + 'px'; }
+            else { barEl.style.flex = ''; barEl.style.height = ''; }
+            barChart.resize();
+
+            barChart.setOption({
+                tooltip: Object.assign({}, CHART_TIP, { trigger: 'item' }),
+                grid: { left: 8, right: 40, top: 8, bottom: 8, containLabel: true },
+                xAxis: { type: 'value', show: false, minInterval: 1 },
+                yAxis: { type: 'category', data: sorted.map(d => d[0]), axisTick: { show: false }, axisLine: { lineStyle: { color: '#cbd5e1' } }, axisLabel: { width: isMobile() ? 110 : 200, overflow: 'truncate', fontSize: 12, color: '#0f172a', formatter: v => barOthersDrilldown ? v.replace(/^Others\s*-\s*/i, '') : v } },
+                series: [{
+                    type: 'bar',
+                    barWidth: 16,
+                    itemStyle: { borderRadius: [0, 4, 4, 0] },
+                    data: sorted.map(d => ({ value: d[1], tooltip: (d[0] === 'Others' && !barOthersDrilldown) ? { formatter: 'Double-click for breakdown' } : { show: false }, itemStyle: (d[0] === 'Others' && !barOthersDrilldown) ? { color: '#3768F3', borderColor: '#ffffff', borderWidth: 3, shadowColor: 'rgba(15,23,42,0.24)', shadowBlur: 6 } : { color: '#3768F3' } })),
+                    label: { show: true, position: 'right', color: '#64748b', fontWeight: 700, fontSize: 12 }
+                }]
+            });
+
+            barChart.off('click');
+            barChart.off('dblclick');
+
+            barChart.on('click', function (params) {
+                const featureName = params.name;
+                if (!featureName) return;
+                const rows = getFilteredRows();
+                const ageCounts = {};
+                const seen = new Set();
+                rows.forEach(d => {
+                    const feats = getFeatureListFromRow(d);
+                    let hasFeature = false;
+                    if (featureName === 'Others') {
+                        hasFeature = feats.some(f => f.startsWith('Others'));
+                    } else {
+                        hasFeature = feats.includes(featureName);
+                    }
+                    if (hasFeature) {
+                        const key = d.id + '||' + d.ageGroup;
+                        if (!seen.has(key)) {
+                            seen.add(key);
+                            const ag = d.ageGroup || 'No information';
+                            ageCounts[ag] = (ageCounts[ag] || 0) + 1;
+                        }
+                    }
+                });
+                const pieData = Object.keys(ageCounts).map(ag => ({
+                    name: ag,
+                    value: ageCounts[ag],
+                    itemStyle: { color: getAgeGroupColor(ag) }
+                }));
+                pieChart.setOption({ title: pieTotalTitle(pieData.reduce((t, d) => t + d.value, 0)), series: [{ data: pieData }] });
+                document.getElementById('pieResetBtn').style.display = 'inline-block';
+            });
+
+            if (hasOthers) {
+                barChart.on('dblclick', function (params) {
+                    if (params.name === 'Others' && !barOthersDrilldown) {
+                        barOthersDrilldown = true;
+                        document.getElementById('barBackBtn').style.display = 'inline-block';
+                        renderBarChart(getFilteredRows());
+                    }
+                });
+            } else if (barOthersDrilldown) {
+                document.getElementById('barBackBtn').style.display = 'inline-block';
+            }
+        }
+
+        function exitOthersDrilldown() {
+            barOthersDrilldown = false;
+            document.getElementById('barBackBtn').style.display = 'none';
+            renderBarChart(getFilteredRows());
+        }
+
+        function resetPieChart() {
+            document.getElementById('pieResetBtn').style.display = 'none';
+            renderPieChart(getFilteredRows());
+        }
+
+        function renderMap(playgrounds) {
+            playgrounds = getMapPlaygrounds();
+            markersGroup.clearLayers();
+            addAreaVeil(playgrounds);
+            const bounds = [];
+
+            playgrounds.forEach(pg => {
+                if (pg.lat && pg.lng) {
+                    if (!detailsSelectedAgeGroups.has(pg.ageGroup)) return;
+                    const isSelected = (pg.id == selectedPlaygroundId);
+                    const markerColor = getAgeGroupColor(pg.ageGroup);
+
+                    const inArea = pgInArea(pg);
+                    const marker = L.circleMarker([pg.lat, pg.lng], {
+                        radius: isSelected ? 11 : (inArea ? 7.5 : 5.5),
+                        fillColor: markerColor,
+                        color: '#ffffff',
+                        weight: isSelected ? 4 : 1.5,
+                        opacity: 1,
+                        fillOpacity: isSelected ? 1 : (inArea ? 0.88 : 0.6)
+                    });
+                    marker.pgId = pg.id;
+                    marker.inArea = inArea;
+                    marker.on('click', () => selectPlayground(pg.id));
+                    marker.on('dblclick', (e) => { L.DomEvent.stopPropagation(e); selectPlayground(pg.id); zoomToPlayground(pg); });
+                    markersGroup.addLayer(marker);
+                    bounds.push([pg.lat, pg.lng]);
+                }
+            });
+
+            if (!mapInitialized && bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [50, 50] });
+                mapInitialized = true;
+            }
+        }
+
+        function updateMarkerHighlight(id) {
+            if (!markersGroup) return;
+            markersGroup.eachLayer(marker => {
+                if (!marker.setRadius) return;
+                const isSelected = (marker.pgId == id);
+                marker.setRadius(isSelected ? 11 : (marker.inArea === false ? 5.5 : 7.5));
+                marker.setStyle({
+                    weight: isSelected ? 4 : 1.5,
+                    fillOpacity: isSelected ? 1 : (marker.inArea === false ? 0.6 : 0.88)
+                });
+                if (isSelected) marker.bringToFront();
+            });
+        }
+
+        const styleSheet = document.createElement("style");
+        styleSheet.type = "text/css";
+        document.head.appendChild(styleSheet);
+
+        function selectPlayground(id) {
+            const pg = playgroundsById[id];
+            if (!pg) return;
+            let areaSwitched = false;
+            if (!pgInArea(pg)) { switchAreaTo(pg); areaSwitched = true; }
+            selectedPlaygroundId = id;
+
+            document.getElementById('selected-title').innerText = pg.name || '-';
+            document.getElementById('selected-id').innerText = pg.id || '-';
+            document.getElementById('selected-town').innerText = pg.town || '-';
+            document.getElementById('selected-subzone').innerText = pg.subzone || '-';
+            document.getElementById('selected-age').innerText = pg.ageGroup || '-';
+            document.getElementById('selected-year').innerText = pg.year || '-';
+
+            const leftList = document.getElementById('featureBtnList');
+            leftList.innerHTML = '';
+            if (pg.features && pg.features.length > 0) {
+                [...new Set(pg.features)].forEach(f => {
+                    const btn = document.createElement('button');
+                    btn.className = 'feature-btn';
+                    btn.textContent = f;
+                    btn.addEventListener('click', () => switchPhotoByFeature(pg, f));
+                    leftList.appendChild(btn);
+                });
+            } else {
+                leftList.innerHTML = '<div style="padding:10px;text-align:center;color:#64748b;">No features</div>';
+            }
+            document.getElementById('clearFeatureBtn').style.display = 'inline-block';
+
+            renderPhotoGallery(pg);
+
+            const firstPhoto = pg.photos && pg.photos.length > 0 ? pg.photos[0] : null;
+            const defaultFeature = firstPhoto ? firstPhoto.feature : null;
+            activeFeatureFilter = defaultFeature || null;
+
+            updateFeatureHighlights(pg, activeFeatureFilter);
+            updateMarkerHighlight(id);
+            updateMarkerHighlight(selectedPlaygroundId);
+            // Single click only selects; it never zooms. Pan gently if the point is near the edge.
+            if (!areaSwitched && pg.lat && pg.lng && !map.getBounds().pad(-0.1).contains([pg.lat, pg.lng])) map.panTo([pg.lat, pg.lng]);
+            if (isMobile()) document.getElementById('selected-title').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function convexHull(pts) {
+            pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+            const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+            const lo = [], up = [];
+            for (const q of pts) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+            for (let i = pts.length - 1; i >= 0; i--) { const q = pts[i]; while (up.length >= 2 && cross(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+            up.pop(); lo.pop();
+            return lo.concat(up);
+        }
+
+        // Official Master Plan 2025 boundary of the selected Town/Subzone, as [lat,lng] rings. Null if unavailable.
+        let _areaKey = '', _areaRings = null;
+        function getAreaRings() {
+            const t = document.getElementById('townSelect').value, z = document.getElementById('subzoneSelect').value;
+            if (typeof subzoneGeo === 'undefined' || (t === 'ALL' && z === 'ALL')) return null;
+            const key = t + '|' + z;
+            if (key === _areaKey) return _areaRings;
+            const norm = x => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const nt = norm(t), nz = norm(z);
+            const pick = useTown => subzoneGeo.features.filter(f => (z === 'ALL' || norm(f.properties.s) === nz) && (!useTown || t === 'ALL' || norm(f.properties.p) === nt));
+            let feats = pick(true);
+            if (!feats.length && z !== 'ALL') feats = pick(false);
+            let rings = null;
+            if (feats.length) {
+                rings = [];
+                feats.forEach(f => {
+                    const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
+                    polys.forEach(poly => poly.forEach(r => rings.push(r.map(([x, y]) => [y, x]))));
+                });
+            }
+            _areaKey = key; _areaRings = rings;
+            return rings;
+        }
+
+        // Fades everything outside the selected Town/Subzone; points stay clickable on top of the veil.
+        function addAreaVeil(playgrounds) {
+            if (document.getElementById('townSelect').value === 'ALL' && document.getElementById('subzoneSelect').value === 'ALL') return;
+            let rings = getAreaRings();
+            if (!rings) {
+                const pts = playgrounds.filter(p => p.lat && p.lng && pgInArea(p));
+                if (pts.length === 0) return;
+                const lats = pts.map(p => p.lat), lngs = pts.map(p => p.lng);
+                const ext = Math.max(Math.max(...lats) - Math.min(...lats), Math.max(...lngs) - Math.min(...lngs));
+                const r = Math.max(0.0015, ext * 0.08);
+                const ring = [];
+                pts.forEach(p => { for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ring.push([p.lng + r * Math.cos(a), p.lat + r * Math.sin(a)]); } });
+                rings = [convexHull(ring).map(([x, y]) => [y, x])];
+            }
+            L.polygon([[[-80, -179], [-80, 179], [80, 179], [80, -179]], ...rings], { stroke: false, fillColor: '#f8fafc', fillOpacity: 0.7, interactive: false }).addTo(markersGroup);
+            L.polygon(rings, { color: '#3768F3', weight: 2, opacity: 0.6, fill: false, interactive: false }).addTo(markersGroup);
+        }
+
+        // Clicking a point outside the highlighted area moves the highlight to that point's area.
+        function switchAreaTo(pg) {
+            const tSel = document.getElementById('townSelect'), zSel = document.getElementById('subzoneSelect');
+            if (![...tSel.options].some(o => o.value === pg.town)) return;
+            const bySub = zSel.value !== 'ALL';
+            tSel.value = pg.town;
+            updateSubzoneDropdown();
+            zSel.value = bySub ? pg.subzone : 'ALL';
+            if (zSel.value !== (bySub ? pg.subzone : 'ALL')) zSel.value = 'ALL';
+            applyFilters();
+            focusMapOnFilteredArea(getFilteredPlaygrounds());
+        }
+
+        function zoomToPlayground(pg) {
+            if (pg && pg.lat && pg.lng) map.flyTo([pg.lat, pg.lng], Math.max(map.getZoom(), 17), { duration: 0.6 });
+        }
+        function zoomToSelected() { zoomToPlayground(playgroundsById[selectedPlaygroundId]); }
+        function backToMap() { document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        window.zoomToSelected = zoomToSelected;
+        window.backToMap = backToMap;
+
+        function focusMapOnFilteredArea(playgrounds) {
+            if (!map) return;
+            const areaRings = getAreaRings();
+            if (areaRings) {
+                // Fit the whole official boundary plus any of its points that sit just outside it.
+                map.invalidateSize();
+                const pts = areaRings.flat().concat(playgrounds.filter(p => p.lat && p.lng).map(p => [p.lat, p.lng]));
+                map.flyToBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 18, duration: 0.6 });
+                return;
+            }
+            const pts = playgrounds.filter(p => p.lat && p.lng).map(p => [p.lat, p.lng]);
+            if (pts.length === 0) return;
+            map.fitBounds(pts, { padding: [50, 50], maxZoom: 16 });
+        }
+
+        function updateFeatureHighlights(pg, currentFeature) {
+            const leftList = document.getElementById('featureBtnList');
+            leftList.querySelectorAll('.feature-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent === currentFeature);
+            });
+        }
+
+
+        function renderCurrentPhotoFeaturePill(pg, featureText) {
+            const featureListBox = document.getElementById('selected-feature-list');
+            featureListBox.innerHTML = '';
+
+            if (!featureText || featureText === 'General' || featureText === '-') {
+                featureListBox.innerHTML = '<span style="color:#64748b;font-size:12px;">No specific feature</span>';
+                return;
+            }
+
+            const pill = document.createElement('span');
+            pill.className = 'selected-feature-pill active-pill';
+            pill.textContent = featureText;
+            pill.dataset.feature = featureText;
+            pill.addEventListener('click', (e) => {
+                e.stopPropagation();
+                switchPhotoByFeature(pg, featureText);
+            });
+            featureListBox.appendChild(pill);
+        }
+
+        function switchPhotoByFeature(pg, feature) {
+            activeFeatureFilter = (activeFeatureFilter === feature) ? null : feature;
+
+            updateFeatureHighlights(pg, activeFeatureFilter);
+
+            const mainImg = document.getElementById('selected-photo');
+            const thumbBox = document.getElementById('photoThumbs');
+
+            if (pg.featurePhotoMap && pg.featurePhotoMap[feature] && activeFeatureFilter) {
+                setPhotoSrc(mainImg, pg.featurePhotoMap[feature], 700);
+            }
+
+            let matchedPhotoFeature = feature;
+            thumbBox.querySelectorAll('.photo-thumb').forEach(thumb => {
+                if (thumb.dataset.feature === activeFeatureFilter) {
+                    thumb.classList.add('active');
+                    thumb.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+                } else {
+                    thumb.classList.remove('active');
+                }
+            });
+
+            renderCurrentPhotoFeaturePill(pg, activeFeatureFilter);
+            updateMarkerHighlight(pg.id);
+        }
+
+        function clearFeaturePanel() {
+            activeFeatureFilter = null;
+            if (selectedPlaygroundId) {
+                const pg = playgroundsById[selectedPlaygroundId];
+                updateFeatureHighlights(pg, null);
+                renderPhotoGallery(pg);
+            }
+            document.getElementById('clearFeatureBtn').style.display = 'none';
+            updateMarkerHighlight(null);
+        }
+
+        function renderPhotoGallery(pg) {
+            const mainImg = document.getElementById('selected-photo');
+            const thumbBox = document.getElementById('photoThumbs');
+            const note = document.getElementById('photoCountNote');
+            thumbBox.innerHTML = '';
+
+            const photos = (pg.photos && pg.photos.length > 0) ? pg.photos : [];
+
+            if (photos.length === 0 || !photos[0].url) {
+                mainImg.src = NO_PHOTO_PLACEHOLDER;
+                mainImg.dataset.fullsrc = NO_PHOTO_PLACEHOLDER;
+                note.textContent = 'No photos available';
+                renderCurrentPhotoFeaturePill(pg, null);
+                return;
+            }
+
+            setPhotoSrc(mainImg, photos[0].url, 700);
+
+            renderCurrentPhotoFeaturePill(pg, photos[0].feature);
+
+            photos.forEach((p, idx) => {
+                const thumb = document.createElement('div');
+                thumb.className = 'photo-thumb' + (idx === 0 ? ' active' : '');
+                thumb.dataset.feature = p.feature || '';
+
+                const img = document.createElement('img');
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                setPhotoSrc(img, p.url, 120);
+                img.title = p.feature || '';
+                thumb.appendChild(img);
+
+                thumb.addEventListener('click', () => {
+                    setPhotoSrc(mainImg, p.url, 700);
+                    thumbBox.querySelectorAll('.photo-thumb').forEach(t => t.classList.remove('active'));
+                    thumb.classList.add('active');
+
+                    renderCurrentPhotoFeaturePill(pg, p.feature);
+                    updateFeatureHighlights(pg, p.feature);
+                });
+                thumbBox.appendChild(thumb);
+            });
+
+            note.textContent = photos.length > 1 ? `${photos.length} photos available` : '1 photo available';
+        }
+
+        function resetDetailsPanel() {
+            activeFeatureFilter = null;
+            selectedPlaygroundId = null;
+            document.getElementById('featureBtnList').innerHTML = '<div style="padding:10px;text-align:center;color:#64748b;">Select a playground on map</div>';
+            document.getElementById('clearFeatureBtn').style.display = 'none';
+            document.getElementById('selected-title').innerText = 'Select a Marker on Map';
+            document.getElementById('selected-id').innerText = '-';
+            document.getElementById('selected-town').innerText = '-';
+            document.getElementById('selected-subzone').innerText = '-';
+            document.getElementById('selected-age').innerText = '-';
+            document.getElementById('selected-year').innerText = '-';
+            document.getElementById('selected-photo').src = NO_PHOTO_PLACEHOLDER;
+            document.getElementById('selected-photo').dataset.fullsrc = NO_PHOTO_PLACEHOLDER;
+            document.getElementById('photoThumbs').innerHTML = '';
+            document.getElementById('photoCountNote').textContent = '';
+            document.getElementById('selected-feature-list').innerHTML = '';
+            document.querySelectorAll('.feature-btn').forEach(b => b.classList.remove('active'));
+            updateMarkerHighlight(null);
+            focusMapOnFilteredArea(getFilteredPlaygrounds());
+        }
+
+        function openLightbox() {
+            const mainImg = document.getElementById('selected-photo');
+            const src = mainImg.dataset.fullsrc || mainImg.src;
+            if (!src || src.includes('data:image/svg+xml')) return;
+            const lightboxImg = document.getElementById('lightbox-img');
+            lightboxImg.onerror = () => { lightboxImg.onerror = null; };
+            lightboxImg.src = src;
+            document.getElementById('lightbox').style.display = 'flex';
+        }
+        function closeLightbox() { document.getElementById('lightbox').style.display = 'none'; }
+
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+
+            if (tabName === 'summary') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('summary-panel').classList.add('active');
+                document.getElementById('ageFilterContainer').style.display = 'flex';
+                document.getElementById('featureFilterContainer').style.display = 'none';
+                setTimeout(() => { pieChart.resize(); lineChart.resize(); barChart.resize(); }, 50);
+            } else {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('details-panel').classList.add('active');
+                document.getElementById('ageFilterContainer').style.display = 'none';
+                document.getElementById('featureFilterContainer').style.display = 'flex';
+                if (!featureFilterInitialized) {
+                    initFeatureFilter();
+                }
+                setTimeout(() => {
+                    map.invalidateSize();
+                    const playgrounds = getFilteredPlaygrounds();
+                    const bounds = playgrounds.filter(p => p.lat && p.lng).map(p => [p.lat, p.lng]);
+                    if (bounds.length > 0) map.fitBounds(bounds, { padding: [50, 50] });
+                }, 50);
+            }
+        }
+
+        function applyFilters() {
+            document.getElementById('pieResetBtn').style.display = 'none';
+            const rows = getFilteredRows();
+            renderKPIs(rows);
+            renderTop3(rows);
+            renderPieChart(rows);
+            renderLineChart(rows);
+            renderBarChart(rows);
+
+            const playgrounds = getFilteredPlaygrounds();
+            renderMap(playgrounds);
+
+            if (selectedPlaygroundId) {
+                const stillIn = getMapPlaygrounds().some(p => p.id === selectedPlaygroundId);
+                if (!stillIn) resetDetailsPanel();
+            }
+        }
+
+        window.onload = function () {
+            if (typeof rawData === 'undefined' || rawData.length === 0) {
+                alert('Please ensure dashboard_data.js is in the same directory as this file.');
+                return;
+            }
+            buildPlaygroundsIndex();
+            initTownDropdown();
+            initAgeGroupFilter();
+            initCharts();
+            initMap();
+            applyFilters();
+            document.getElementById('featureBtnList').innerHTML = '<div style="padding:10px;text-align:center;color:#64748b;">Select a playground on map</div>';
+            requestAnimationFrame(() => {
+                if (pieChart) pieChart.resize();
+                if (lineChart) lineChart.resize();
+                if (barChart) barChart.resize();
+            });
+        };
+
+        window.switchTab = switchTab;
+        window.resetDetailsPanel = resetDetailsPanel;
+        window.selectAllDetailsAges = selectAllDetailsAges;
+        window.exitOthersDrilldown = exitOthersDrilldown;
+        window.openLightbox = openLightbox;
+        window.closeLightbox = closeLightbox;
+        window.resetPieChart = resetPieChart;
+
+        document.getElementById('townSelect').addEventListener('change', () => {
+            updateSubzoneDropdown();
+            applyFilters();
+            focusMapOnFilteredArea(getFilteredPlaygrounds());
+        });
+        document.getElementById('subzoneSelect').addEventListener('change', () => {
+            applyFilters();
+            focusMapOnFilteredArea(getFilteredPlaygrounds());
+        });
+
+        window.addEventListener('resize', () => {
+            if (pieChart) pieChart.resize();
+            if (lineChart) lineChart.resize();
+            if (barChart) barChart.resize();
+        });
+    </script>
+</body>
+
+</html>
