@@ -778,10 +778,9 @@
         .info-pill{display:flex;flex-direction:column;align-items:flex-start;min-width:0;overflow-wrap:anywhere}
         .info-pill>span{font-size:12px;line-height:16px;font-weight:600;color:var(--text-muted)}
         .info-pill>strong{font-size:14px;line-height:24px;font-weight:700;color:var(--text-main)}
-        .feature-row{display:flex;align-items:flex-start;gap:16px;margin-top:24px}
-        .feature-row .card-header{margin:0;flex-shrink:0}
-        .feature-row .selected-feature-list{flex:1;min-width:0;margin:0}
-        .feature-row .selected-feature-pill,.feature-row .selected-feature-pill.active-pill{display:inline-flex;align-items:center;min-height:32px;padding:0;background:none;border:none;border-radius:0;color:var(--text-main);font-size:14px;line-height:24px;font-weight:700;white-space:normal;cursor:default;pointer-events:none}
+        .feature-pill{margin-top:8px}
+        .feature-pill .selected-feature-list{margin:0;display:block}
+        .feature-pill .selected-feature-pill,.feature-pill .selected-feature-pill.active-pill{display:block;padding:0;background:none;border:none;border-radius:0;color:var(--text-main);font-size:14px;line-height:24px;font-weight:700;white-space:normal;cursor:default;pointer-events:none}
         .details-grid{grid-template-columns:304px 304px 1fr;gap:16px}
         .summary-col,.details-col{gap:16px}
         .card{padding:24px}
@@ -1002,10 +1001,7 @@
                         <div class="info-pill"><span>Age Group</span><strong id="selected-age">-</strong></div>
                         <div class="info-pill"><span>Year</span><strong id="selected-year">-</strong></div>
                     </div>
-                    <div class="feature-row">
-                        <div class="card-header">Feature</div>
-                        <div class="selected-feature-list" id="selected-feature-list"></div>
-                    </div>
+                    <div class="info-pill feature-pill"><span>Feature</span><div class="selected-feature-list" id="selected-feature-list"></div></div>
                 </div>
             </div>
             <div class="card" style="padding:8px;position:relative;">
