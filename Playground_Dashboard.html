@@ -770,7 +770,15 @@
         .kpi-pair>.kpi-card{flex:1;display:flex;flex-direction:column;justify-content:center}
         .chart-card-compact{justify-content:flex-start}
         .card-header{min-height:32px}
-        .card-header>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .chart-card-compact .card-header>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .card-header{gap:16px}
+        #selected-title{flex:1;min-width:0;overflow-wrap:anywhere}
+        .id-badge{flex-shrink:0;white-space:nowrap;align-self:flex-start}
+        .info-pill-group{display:grid;grid-template-columns:1fr 1fr}
+        .info-pill{min-width:0;overflow-wrap:anywhere}
+        .feature-row{display:flex;align-items:flex-start;gap:16px;margin-top:24px}
+        .feature-row .card-header{margin:0;flex-shrink:0}
+        .feature-row .selected-feature-list{flex:1;min-width:0;margin:0}
         .details-grid{grid-template-columns:304px 304px 1fr;gap:16px}
         .summary-col,.details-col{gap:16px}
         .card{padding:24px}
@@ -991,8 +999,10 @@
                         <div class="info-pill">Age Group: <strong id="selected-age">-</strong></div>
                         <div class="info-pill">Year: <strong id="selected-year">-</strong></div>
                     </div>
-                    <div class="card-header" style="margin-top:24px;margin-bottom:8px;">Feature</div>
-                    <div class="selected-feature-list" id="selected-feature-list"></div>
+                    <div class="feature-row">
+                        <div class="card-header">Feature</div>
+                        <div class="selected-feature-list" id="selected-feature-list"></div>
+                    </div>
                 </div>
             </div>
             <div class="card" style="padding:8px;position:relative;">
